@@ -102,7 +102,7 @@
         <!-- Step 2 -->
         <div id="step-badge-2" class="px-2.5 py-1 rounded-lg border border-slate-800 bg-slate-900 text-slate-500 font-medium flex items-center gap-1.5 transition">
           <span class="w-2 h-2 rounded-full bg-slate-700" id="step-dot-2"></span>
-          2. Compatibilità Semantica & Testing
+          2. Compatibilità Semantica & Analisi
         </div>
         <span class="text-slate-700">➔</span>
         <!-- Step 3 -->
@@ -597,7 +597,7 @@
 
       if (ev.type === "INPUT_LOADED" || ev.type === "ROBOT_LOADED" || ev.type === "GLOBAL_MESSAGE_DISCOVERED") {
         tagClass = "text-cyan-400 font-semibold";
-        tagLabel = "FIG 5.1 - INPUT";
+        tagLabel = "INPUT";
       } else if (ev.type === "SYNTACTIC_CHECK") {
         tagClass = "text-sky-400 font-semibold";
         tagLabel = "STEP 1 - I/O SINTASSI";
@@ -609,7 +609,7 @@
         tagLabel = "STEP 2 - SEMANTICA";
       } else if (ev.type === "BEHAVIORAL_CHECK") {
         tagClass = "text-amber-400 font-semibold";
-        tagLabel = "STEP 2 - TESTING";
+        tagLabel = "STEP 2 - ANALISI";
       } else if (ev.type === "REFINED_DEPENDENCIES_TABLE") {
         tagClass = "text-emerald-300 font-bold bg-emerald-950/80 px-1.5 py-0.5 rounded border border-emerald-500/40";
         tagLabel = "ARTEFATTO 2 - DIPENDENZE RAFFINATE";
@@ -624,7 +624,7 @@
         tagLabel = "ARTEFATTO FINALE - COLLABORAZIONE";
       } else if (ev.type === "PIPELINE_COMPLETED") {
         tagClass = "text-emerald-400 font-bold";
-        tagLabel = "FIG 5.1 - COMPLETATO";
+        tagLabel = "COMPLETATO";
       } else if (ev.type === "DIAGNOSTIC") {
         tagClass = "text-red-400 font-bold";
         tagLabel = "DIAGNOSTICA";

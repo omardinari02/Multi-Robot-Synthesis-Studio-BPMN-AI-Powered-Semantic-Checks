@@ -37,7 +37,7 @@
       <bpmn:extensionElements>
         <camunda:inputOutput>
           <camunda:outputParameter name="effects">work_area_location_available=true</camunda:outputParameter>
-          <camunda:outputParameter name="producedData">Coordinate</camunda:outputParameter>
+          <camunda:outputParameter name="producedData">CoordinateZona</camunda:outputParameter>
         </camunda:inputOutput>
       </bpmn:extensionElements>
       <bpmn:incoming>f4</bpmn:incoming>
@@ -89,70 +89,70 @@
   </bpmn:process>
   <bpmndi:BPMNDiagram id="D1">
     <bpmndi:BPMNPlane id="P1" bpmnElement="Drone">
-      <bpmndi:BPMNShape id="S1" bpmnElement="Start_Drone">
-        <dc:Bounds x="152" y="102" width="36" height="36" />
-        <bpmndi:BPMNLabel>
-          <dc:Bounds x="156" y="145" width="28" height="14" />
-        </bpmndi:BPMNLabel>
+      <bpmndi:BPMNShape id="S4" bpmnElement="Task_Rilevamento">
+        <dc:Bounds x="700" y="50" width="100" height="80" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="S2" bpmnElement="Task_Decollo">
-        <dc:Bounds x="240" y="80" width="100" height="80" />
+        <dc:Bounds x="290" y="50" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S1" bpmnElement="Start_Drone">
+        <dc:Bounds x="152" y="72" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="156" y="48" width="27" height="14" />
+        </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="S3" bpmnElement="Task_Sorvolo">
-        <dc:Bounds x="400" y="80" width="100" height="80" />
-      </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="S4" bpmnElement="Task_Rilevamento">
-        <dc:Bounds x="560" y="80" width="100" height="80" />
+        <dc:Bounds x="500" y="50" width="100" height="80" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="S5" bpmnElement="Task_Coordinate">
-        <dc:Bounds x="720" y="80" width="100" height="80" />
+        <dc:Bounds x="910" y="50" width="100" height="80" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Task_CheckAvailability_di" bpmnElement="Task_CheckAvailability">
-        <dc:Bounds x="880" y="80" width="100" height="80" />
+        <dc:Bounds x="1120" y="50" width="100" height="80" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Task_SelectClosestTractor_di" bpmnElement="Task_SelectClosestTractor">
-        <dc:Bounds x="1040" y="80" width="100" height="80" />
+        <dc:Bounds x="1330" y="50" width="100" height="80" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="S6" bpmnElement="Task_Atterraggio">
-        <dc:Bounds x="1200" y="80" width="100" height="80" />
+        <dc:Bounds x="1530" y="50" width="100" height="80" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="S7" bpmnElement="End_Drone">
-        <dc:Bounds x="1362" y="102" width="36" height="36" />
+        <dc:Bounds x="1752" y="72" width="36" height="36" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="1369" y="145" width="22" height="14" />
+          <dc:Bounds x="1759" y="48" width="22" height="14" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNEdge id="edge_f1" bpmnElement="f1">
-        <di:waypoint x="188" y="120" />
-        <di:waypoint x="240" y="120" />
+        <di:waypoint x="188" y="90" />
+        <di:waypoint x="290" y="90" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="edge_f2" bpmnElement="f2">
-        <di:waypoint x="340" y="120" />
-        <di:waypoint x="400" y="120" />
+        <di:waypoint x="390" y="90" />
+        <di:waypoint x="500" y="90" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="edge_f3" bpmnElement="f3">
-        <di:waypoint x="500" y="120" />
-        <di:waypoint x="560" y="120" />
+        <di:waypoint x="600" y="90" />
+        <di:waypoint x="700" y="90" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="edge_f4" bpmnElement="f4">
-        <di:waypoint x="660" y="120" />
-        <di:waypoint x="720" y="120" />
+        <di:waypoint x="800" y="90" />
+        <di:waypoint x="910" y="90" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="f5_di" bpmnElement="f5">
-        <di:waypoint x="820" y="120" />
-        <di:waypoint x="880" y="120" />
+        <di:waypoint x="1010" y="90" />
+        <di:waypoint x="1120" y="90" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="f6_di" bpmnElement="f6">
-        <di:waypoint x="980" y="120" />
-        <di:waypoint x="1040" y="120" />
+        <di:waypoint x="1220" y="90" />
+        <di:waypoint x="1330" y="90" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="f7_di" bpmnElement="f7">
-        <di:waypoint x="1140" y="120" />
-        <di:waypoint x="1200" y="120" />
+        <di:waypoint x="1430" y="90" />
+        <di:waypoint x="1530" y="90" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="f8_di" bpmnElement="f8">
-        <di:waypoint x="1300" y="120" />
-        <di:waypoint x="1362" y="120" />
+        <di:waypoint x="1630" y="90" />
+        <di:waypoint x="1752" y="90" />
       </bpmndi:BPMNEdge>
     </bpmndi:BPMNPlane>
   </bpmndi:BPMNDiagram>

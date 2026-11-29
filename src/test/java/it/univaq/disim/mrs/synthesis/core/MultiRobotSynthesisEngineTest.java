@@ -115,7 +115,7 @@ class MultiRobotSynthesisEngineTest {
         BpmnModelInstance model = Bpmn.readModelFromFile(new File(BPMN_DIR, "Drone.bpmn"));
         List<RobotTaskMetadata> droneMetadata = analyzer.analyzeLocalModels("Drone", model);
         assertTrue(droneMetadata.stream().anyMatch(m -> "Task_Coordinate".equals(m.getTaskId())
-                && "Coordinate".equals(m.getProducedDataType())));
+                && "CoordinateZona".equals(m.getProducedDataType())));
         assertTrue(droneMetadata.stream().anyMatch(m -> "Task_SelectClosestTractor".equals(m.getTaskId())
                 && "CoordinateTrattoreVicino".equals(m.getProducedDataType())));
         assertTrue(droneMetadata.stream().anyMatch(m -> "Task_CheckAvailability".equals(m.getTaskId())
@@ -213,7 +213,7 @@ class MultiRobotSynthesisEngineTest {
         assertTrue(retryTimer.getOutgoing().stream().anyMatch(flow -> flow.getTarget() instanceof ReceiveTask),
                 "After the timer, the Drone must wait for a refreshed availability message.");
         Map<String, String> expectedCaseStudyInteractions = Map.of(
-                "weedPosition", "Drone|Task_Coordinate|Tagliatore|Task_Movimento|Coordinate",
+                "weedPosition", "Drone|Task_Coordinate|Tagliatore|Task_Movimento|CoordinateZona",
                 "availability", "Tagliatore|Task_Autovalutazione|Drone|Task_CheckAvailability|Boolean",
                 "closestTractor", "Drone|Task_SelectClosestTractor|Tagliatore|Task_Movimento|CoordinateTrattoreVicino",
                 "fieldReady", "Tagliatore|Task_Taglio|Scavatore|Task_Posizionamento|Boolean",

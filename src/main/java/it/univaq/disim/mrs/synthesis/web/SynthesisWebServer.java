@@ -373,6 +373,7 @@ public class SynthesisWebServer {
             threadPool.submit(() -> {
                 try {
                     it.univaq.disim.mrs.synthesis.semantic.OntologyManager ontologyMgr = new it.univaq.disim.mrs.synthesis.semantic.OntologyManager();
+                    ontologyMgr.loadOntology(ontologyFile.toFile());
                     it.univaq.disim.mrs.synthesis.ai.AISemanticMatcher customMatcher = new it.univaq.disim.mrs.synthesis.ai.AISemanticMatcher(ontologyMgr);
                     customMatcher.setMode(selectedMatcher);
                     if (passedApiKey != null && !passedApiKey.isBlank()) {

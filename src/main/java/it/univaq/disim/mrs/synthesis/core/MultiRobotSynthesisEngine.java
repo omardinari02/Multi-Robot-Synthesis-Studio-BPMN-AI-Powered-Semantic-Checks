@@ -120,8 +120,8 @@ public class MultiRobotSynthesisEngine {
         List<DataNode> specifications = inputManager.loadSemanticSpecifications(semanticsFile);
         Map<String, String> initialBehavioralState = loadInitialBehavioralState(behavioralStateFile);
 
-        emit(SynthesisEvent.info(SynthesisEvent.Type.PIPELINE_STARTED, 0, "Figura 5.1 - Input del Metodo",
-                "Avvio sintesi multi-robot con " + localProcessesFiles.size() + " modelli robot locali secondo Figura 5.1 della Tesi."));
+        emit(SynthesisEvent.info(SynthesisEvent.Type.PIPELINE_STARTED, 0, "Input della Pipeline",
+                "Avvio sintesi multi-robot con " + localProcessesFiles.size() + " modelli robot locali."));
 
         // Comportamento locale dei robot (Diagrammi di processo BPMN)
         for (File robotFile : localProcessesFiles) {
@@ -133,7 +133,7 @@ public class MultiRobotSynthesisEngine {
             List<RobotTaskMetadata> metadata = localAnalyzer.analyzeLocalModels(robotName,
                     context.getRobotModel(robotFile.getName()));
             context.getExtractedMetadata().addAll(metadata);
-            emit(new SynthesisEvent(SynthesisEvent.Type.ROBOT_LOADED, 0, "Figura 5.1 - Input del Metodo",
+            emit(new SynthesisEvent(SynthesisEvent.Type.ROBOT_LOADED, 0, "Input della Pipeline",
                     "Comportamento locale caricato: Robot '" + robotName + "' (" + metadata.size() + " task interni).",
                     robotName, null, null, true, "File: " + robotFile.getName() + " (" + metadata.size() + " task)"));
         }
@@ -149,14 +149,14 @@ public class MultiRobotSynthesisEngine {
             String mName = flow.getMessage() != null ? flow.getMessage().getName() : flow.getName();
             String sRobot = cleanRobotName(globalAnalyzer.getParticipantName(flow.getSource()));
             String tRobot = cleanRobotName(globalAnalyzer.getParticipantName(flow.getTarget()));
-            emit(new SynthesisEvent(SynthesisEvent.Type.GLOBAL_MESSAGE_DISCOVERED, 0, "Figura 5.1 - Input del Metodo",
+            emit(new SynthesisEvent(SynthesisEvent.Type.GLOBAL_MESSAGE_DISCOVERED, 0, "Input della Pipeline",
                     "Specifica della missione: rilevata interazione '" + mName + "' (" + sRobot + " ➔ " + tRobot + ")", sRobot, tRobot, mName, true, "Tratta: " + sRobot + " ➔ " + tRobot));
         }
 
-        // Ontologia globale (OWL) e Casi di prova (Behavioral State)
-        emit(new SynthesisEvent(SynthesisEvent.Type.INPUT_LOADED, 0, "Figura 5.1 - Input del Metodo",
-                "Ontologia globale e Casi di prova (Contratti operativi) caricati.", null, null, null, true,
-                "Ontologia: " + ontologyFile.getName() + " | Casi di Prova: " + behavioralStateFile.getName()));
+        // Ontologia globale e Casi di prova (Behavioral State)
+        emit(new SynthesisEvent(SynthesisEvent.Type.INPUT_LOADED, 0, "Input della Pipeline",
+                "Ontologia di dominio e stato comportamentale iniziale caricati.", null, null, null, true,
+                "Ontologia: " + ontologyFile.getName() + " | Stato iniziale: " + behavioralStateFile.getName()));
 
         // =========================================================================
         // STEP 1: ANALISI DATI DI SCAMBIO I/O (Figura 5.1 - Step 1)
@@ -170,9 +170,11 @@ public class MultiRobotSynthesisEngine {
             SyntacticCandidate candidate = checkSyntacticCompatibility(context, flow, specifications);
             if (candidate != null) {
                 syntacticCandidates.add(candidate);
+                String synDetail = describeSyntacticCheck(candidate);
+                logger.info("[Step 1 - Sintassi/Struttura] {} ({} -> {}): {}",
+                        candidate.messageName, candidate.sourceRobot, candidate.targetRobot, synDetail);
                 emit(SynthesisEvent.check(SynthesisEvent.Type.SYNTACTIC_CHECK, 1, "STEP 1: Analisi Dati Scambio I/O", candidate.messageName,
-                        candidate.sourceRobot, candidate.targetRobot, true,
-                        "Compatibilità sintattica/strutturale verificata: '" + candidate.producer.getProducedDataType() + "' ➔ '" + candidate.expectedConsumerType + "'"));
+                        candidate.sourceRobot, candidate.targetRobot, true, synDetail));
             }
         }
 
@@ -187,19 +189,19 @@ public class MultiRobotSynthesisEngine {
         // =========================================================================
         // STEP 2: ANALISI DELLA COMPATIBILITÀ SEMANTICA (Figura 5.1 - Step 2)
         // =========================================================================
-        logger.info("[Step 2] Analyzing semantic compatibility & behavioral testing.");
-        emit(SynthesisEvent.info(SynthesisEvent.Type.STEP_STARTED, 2, "STEP 2: Compatibilità Semantica & Testing",
-                "Raffinamento delle corrispondenze tramite Ontologia Globale (OWL / subsumption) e Casi di Prova (LTS / contratti)."));
+        logger.info("[Step 2] Analyzing semantic compatibility & behavioral verification.");
+        emit(SynthesisEvent.info(SynthesisEvent.Type.STEP_STARTED, 2, "STEP 2: Compatibilità Semantica & Analisi",
+                "Raffinamento delle corrispondenze tramite Ontologia (sussunzione / fallback LLM) e Analisi Comportamentale (LTS / contratti)."));
 
         for (SyntacticCandidate candidate : syntacticCandidates) {
             resolveSemanticAndBehavioral(context, candidate, initialBehavioralState);
         }
 
-        // Artefatto Intermedio 2 della Figura 5.1: Set di dipendenze dei dati raffinato (Tabella corrispondenze semantiche)
+        // Artefatto Intermedio 2: Set di dipendenze dei dati raffinato (Tabella corrispondenze semantiche)
         String semSummary = context.getValidatedMatches().stream()
                 .map(m -> m.getMessageName() + " (" + m.getSenderRobot() + " ➔ " + m.getReceiverRobot() + ")")
                 .collect(Collectors.joining(", "));
-        emit(new SynthesisEvent(SynthesisEvent.Type.REFINED_DEPENDENCIES_TABLE, 2, "STEP 2: Compatibilità Semantica & Testing",
+        emit(new SynthesisEvent(SynthesisEvent.Type.REFINED_DEPENDENCIES_TABLE, 2, "STEP 2: Compatibilità Semantica & Analisi",
                 "Artefatto generato: Set di Dipendenze dei Dati Raffinato (" + context.getValidatedMatches().size() + " corrispondenze semanticamente validate).",
                 null, null, null, true, "Tabella Corrispondenze Semantiche: " + semSummary));
 
@@ -221,17 +223,35 @@ public class MultiRobotSynthesisEngine {
 
         List<InteractionPlan> plans = planner.buildInteractionPlans(context);
         for (InteractionPlan plan : plans) {
+            String mode = plan.getActivationMode();
+            String cardinality = plan.getReceiverMatches().size() > 1
+                    ? "1->N (" + plan.getReceiverMatches().size() + " destinatari)"
+                    : "1->1";
             for (InteractionMatch match : plan.getReceiverMatches()) {
+                String planMsg = "Piano [" + mode + ", " + cardinality + "] per '" + match.getMessageName()
+                        + "' (" + match.getSenderRobot() + "/" + plan.getAnchorTaskId()
+                        + " ➔ " + match.getReceiverRobot() + "/" + match.getReceiverTaskId() + ")";
+                logger.info("[Step 3 - Pianificazione] {}", planMsg);
                 emit(new SynthesisEvent(SynthesisEvent.Type.PLAN_CREATED, 3, "STEP 3: Sintesi della Missione",
-                        "Piano interazione per '" + match.getMessageName() + "' (" + match.getSenderRobot() + " ➔ " + match.getReceiverRobot() + ")",
+                        planMsg,
                         match.getSenderRobot(), match.getReceiverRobot(),
-                        match.getMessageName(), true, "Produttore: " + match.getSenderTaskId() + " ➔ Consumatore: " + match.getReceiverTaskId()));
+                        match.getMessageName(), true, "Modalità: " + mode + " | Cardinalità: " + cardinality));
             }
         }
 
         weaver.weaveInteractions(context, plans);
+        long injectedSends = context.getValidatedMatches().stream().filter(m -> m.getGeneratedSendTaskId() != null).count();
+        long injectedReceives = context.getValidatedMatches().stream().filter(m -> m.getGeneratedReceiveTaskId() != null).count();
+        boolean retryProjected = context.getAllRobotModels().values().stream()
+                .anyMatch(m -> m.getModelElementsByType(org.camunda.bpm.model.bpmn.instance.IntermediateCatchEvent.class).stream()
+                        .anyMatch(e -> e.getId() != null && e.getId().contains("Timer")));
+        String weavingMsg = "Weaving completato: " + plans.size() + " piani tessuti ("
+                + injectedSends + " SendTask, " + injectedReceives + " ReceiveTask iniettati"
+                + (retryProjected ? ", retry timer PT10S proiettato" : "")
+                + "); layout BPMNDI aggiornato.";
+        logger.info("[Step 3 - Weaving] {}", weavingMsg);
         emit(new SynthesisEvent(SynthesisEvent.Type.WEAVING_TASK, 3, "STEP 3: Sintesi della Missione",
-                "Tessitura completata: SendTask e ReceiveTask inseriti nei modelli BPMN dei robot.",
+                weavingMsg,
                 null, null, null, true, "Piani tessuti: " + plans.size()));
 
         logger.info("[Output] Writing enhanced BPMN and Draw.io diagrams.");
@@ -242,11 +262,11 @@ public class MultiRobotSynthesisEngine {
 
         // Artefatto Finale della Figura 5.1: Comportamento collaborativo dei robot
         emit(new SynthesisEvent(SynthesisEvent.Type.COLLABORATIVE_ROBOT_BEHAVIOR, 3, "STEP 3: Sintesi della Missione",
-                "Artefatto finale generato: Comportamento Collaborativo dei Robot (" + context.getAllRobotModels().size() + " modelli BPMN Enhanced + Unified Collaboration Diagram).",
+                "Artefatto finale: " + context.getAllRobotModels().size() + " modelli *_enhanced.bpmn + UnifiedMission.bpmn (ReceiveTask deduplicati, task condivisi nei corridoi, routing ortogonale).",
                 null, null, null, true, "Modelli BPMN: " + String.join(", ", context.getAllRobotModels().keySet())));
 
         emit(new SynthesisEvent(SynthesisEvent.Type.PIPELINE_COMPLETED, 3, "Completamento",
-                "Sintesi multi-robot completata con successo secondo la Figura 5.1!", null, null, null, true,
+                "Sintesi multi-robot completata con successo!", null, null, null, true,
                 context.getValidatedMatches().size() + " interazioni validate; " + context.getDiagnostics().size() + " diagnostiche."));
 
         if (!context.getDiagnostics().isEmpty()) {
@@ -273,10 +293,13 @@ public class MultiRobotSynthesisEngine {
         final String expectedConsumerType;
         final boolean strongSyntax;
         final boolean isBroadcast;
+        final Collection<String> producedFields;
+        final Collection<String> receiverFields;
 
         SyntacticCandidate(MessageFlow flow, String messageName, String sourceRobot, String targetRobot,
                            DataNode spec, RobotTaskMetadata producer, RobotTaskMetadata consumer,
-                           String expectedConsumerType, boolean strongSyntax, boolean isBroadcast) {
+                           String expectedConsumerType, boolean strongSyntax, boolean isBroadcast,
+                           Collection<String> producedFields, Collection<String> receiverFields) {
             this.flow = flow;
             this.messageName = messageName;
             this.sourceRobot = sourceRobot;
@@ -287,7 +310,58 @@ public class MultiRobotSynthesisEngine {
             this.expectedConsumerType = expectedConsumerType;
             this.strongSyntax = strongSyntax;
             this.isBroadcast = isBroadcast;
+            this.producedFields = producedFields;
+            this.receiverFields = receiverFields;
         }
+    }
+
+    private String describeSyntacticCheck(SyntacticCandidate candidate) {
+        String prodType = candidate.producer.getProducedDataType();
+        String reqType = candidate.expectedConsumerType;
+        boolean exactIdentity = ontologyManager.isStronglyCompatible(prodType, reqType);
+        String effectiveLevel = exactIdentity ? "STRONG" : "WEAK";
+
+        StringBuilder sb = new StringBuilder();
+        sb.append("[").append(effectiveLevel).append("] '").append(candidate.messageName).append("': ");
+        if (exactIdentity) {
+            sb.append("identità nominale '").append(prodType).append("' == '").append(reqType).append("'");
+        } else {
+            sb.append("sottotipo '").append(prodType).append("' ⊑ '").append(reqType).append("' (via ontologia)");
+        }
+
+        List<String> parents = ontologyManager.getDirectSupertypes().get(prodType.toLowerCase(Locale.ROOT));
+        if (parents != null && !parents.isEmpty()) {
+            sb.append(" (tassonomia: ").append(prodType).append(" ⊑ ").append(String.join(", ", parents)).append(")");
+        } else if (!exactIdentity || !candidate.strongSyntax) {
+            String normalizedReq = reqType.toLowerCase(Locale.ROOT);
+            List<String> subtypes = ontologyManager.getDirectSupertypes().entrySet().stream()
+                    .filter(e -> !e.getKey().contains(".") && !e.getKey().contains(":"))
+                    .filter(e -> e.getValue().contains(normalizedReq))
+                    .map(Map.Entry::getKey)
+                    .sorted()
+                    .collect(Collectors.toList());
+            if (!subtypes.isEmpty()) {
+                sb.append(" (sottotipi ontologici: ").append(String.join(", ", subtypes)).append(" ⊑ ").append(reqType).append(")");
+            }
+        }
+
+        if (candidate.receiverFields != null && !candidate.receiverFields.isEmpty()) {
+            Set<String> reqSet = candidate.receiverFields.stream().map(s -> s.toLowerCase(Locale.ROOT)).collect(Collectors.toSet());
+            List<String> extraFields = candidate.producedFields == null ? List.of() : candidate.producedFields.stream()
+                    .filter(f -> !reqSet.contains(f.toLowerCase(Locale.ROOT)))
+                    .sorted()
+                    .collect(Collectors.toList());
+            sb.append(" | campi richiesti ").append(candidate.receiverFields)
+              .append(" ⊆ forniti ").append(candidate.producedFields);
+            if (!extraFields.isEmpty()) {
+                sb.append(" (campi extra: ").append(extraFields).append(")");
+            }
+        } else if (candidate.producedFields != null && !candidate.producedFields.isEmpty()) {
+            sb.append(" | campi forniti ").append(candidate.producedFields);
+        } else {
+            sb.append(" | controllo su tipo nominale");
+        }
+        return sb.toString();
     }
 
     /**
@@ -323,7 +397,8 @@ public class MultiRobotSynthesisEngine {
             addDiagnostic(context, "Producer task '" + spec.getTaskId() + "' does not declare producedData for '" + messageName + "'.");
             return null;
         }
-        boolean strongSyntax = "STRONG".equalsIgnoreCase(spec.getSyntacticCompatibility());
+        SyntacticCompatibilityChecker.Mode syntaxMode = SyntacticCompatibilityChecker.parseMode(spec.getSyntacticCompatibility());
+        boolean strongSyntax = syntaxMode == SyntacticCompatibilityChecker.Mode.STRONG;
         boolean producerTypeCompatible = syntacticChecker.isTypeCompatible(
                 producer.getProducedDataType(), spec.getDataType(), spec.getSyntacticCompatibility());
         if (!producerTypeCompatible) {
@@ -363,7 +438,7 @@ public class MultiRobotSynthesisEngine {
         }
 
         return new SyntacticCandidate(flow, messageName, sourceRobot, targetRobot, spec, producer, consumer,
-                expectedConsumerType, strongSyntax, isBroadcast);
+                expectedConsumerType, strongSyntax, isBroadcast, producedFields, receiverFields);
     }
 
     /**
@@ -406,14 +481,18 @@ public class MultiRobotSynthesisEngine {
             }
             String broadcastExpl = semanticMatcher.getLastExplanation();
             if (broadcastExpl == null || broadcastExpl.isBlank()) {
-                broadcastExpl = "Match semantico validato: concetti '" + spec.getSemanticConcept() + "' e '" + spec.getReceiverSemanticConcept() + "'";
+                broadcastExpl = "[" + semanticMatcher.getMode() + "] Concetti '" + spec.getSemanticConcept() + "' e '" + spec.getReceiverSemanticConcept() + "' validati";
             }
             String broadcastTitle = "STEP 2: " + buildSemanticPhaseTitle(semanticMatcher);
+            logger.info("[Step 2 - Semantica] {} ({} -> Broadcast): {}", messageName, sourceRobot, broadcastExpl);
             emit(SynthesisEvent.check(SynthesisEvent.Type.SEMANTIC_CHECK, 2, broadcastTitle, messageName,
-                    sourceRobot, targetRobot, true, broadcastExpl));
+                    sourceRobot, targetRobot, true, "'" + messageName + "': " + broadcastExpl));
 
             boolean broadcastHasContracts = producerPrefixes.getPaths().stream().anyMatch(path -> path.stream()
                     .anyMatch(item -> !item.getPreconditions().isEmpty() || !item.getEffects().isEmpty()));
+            String initialBroadcastState = (initialBehavioralState == null || initialBehavioralState.isEmpty()) ? "{}" : initialBehavioralState.toString();
+            String ltsBroadcastState = stateBeforeInteraction.isEmpty() ? "{}" : stateBeforeInteraction.toString();
+            String broadcastBehSummary;
             if (broadcastHasContracts) {
                 for (List<RobotTaskMetadata> prefix : producerPrefixes.getPaths()) {
                     BehavioralStateSimulator.Result result = behavioralStateSimulator.simulate(prefix, stateBeforeInteraction);
@@ -423,10 +502,19 @@ public class MultiRobotSynthesisEngine {
                         return;
                     }
                 }
+                broadcastBehSummary = "'" + messageName + "' (Broadcast): prefissi produttore & contratti LTS PASS ("
+                        + producerPrefixes.getPaths().size() + " prefissi verificati, stato iniziale: "
+                        + initialBroadcastState + " | stato LTS: " + ltsBroadcastState + ")";
             } else {
                 context.addBehavioralNote("Behavioral state simulation UNRESOLVED for broadcast message '" + messageName
                         + "': producer prefix has no explicit precondition/effect contracts.");
+                broadcastBehSummary = "'" + messageName + "' (Broadcast): " + producerPrefixes.getPaths().size()
+                        + " prefissi produttore verificati | contratti LTS UNRESOLVED (pre/post espliciti assenti, stato iniziale: "
+                        + initialBroadcastState + " | stato LTS: " + ltsBroadcastState + ")";
             }
+            logger.info("[Step 2 - Comportamentale/LTS] ({} -> Broadcast): {}", sourceRobot, broadcastBehSummary);
+            emit(SynthesisEvent.check(SynthesisEvent.Type.BEHAVIORAL_CHECK, 2, "STEP 2: Analisi Comportamentale (LTS / Contratti)", messageName,
+                    sourceRobot, targetRobot, true, broadcastBehSummary));
             context.getValidatedMatches().add(new InteractionMatch(sourceRobot, producer.getTaskId(),
                     "Broadcast", "Broadcast", messageName, producer.getProducedDataType(), spec.getSemanticDescription()));
             return;
@@ -466,6 +554,9 @@ public class MultiRobotSynthesisEngine {
                     + "': producer/receiver path combinations exceed the safety limit (256).");
             return;
         }
+        String initialStateSummary = (initialBehavioralState == null || initialBehavioralState.isEmpty()) ? "{}" : initialBehavioralState.toString();
+        String ltsStateSummary = stateBeforeInteraction.isEmpty() ? "{}" : stateBeforeInteraction.toString();
+        String behavioralSummary;
         if (hasExplicitContracts) {
             for (List<RobotTaskMetadata> prefix : producerPrefixes.getPaths()) {
                 for (List<RobotTaskMetadata> continuation : continuationPaths.getPaths()) {
@@ -480,13 +571,21 @@ public class MultiRobotSynthesisEngine {
                     }
                 }
             }
+            behavioralSummary = "'" + messageName + "': BFS raggiungibilità & DFS assenza dead-end PASS | contratti LTS PASS ("
+                    + pathCombinations + " combinazioni, stato iniziale: " + initialStateSummary
+                    + " | stato LTS: " + ltsStateSummary + ")";
         } else {
             context.addBehavioralNote("Behavioral state simulation UNRESOLVED for message '" + messageName
                     + "': explicit contracts are missing from the producer prefix or receiver continuation. "
                     + "Structural checks passed, but §5.6 behavioral compatibility has not been proven.");
+            behavioralSummary = "'" + messageName + "': BFS raggiungibilità & DFS assenza dead-end PASS ("
+                    + producerPrefixes.getPaths().size() + " prefissi, " + continuationPaths.getPaths().size()
+                    + " continuazioni) | contratti LTS UNRESOLVED (pre/post espliciti assenti, stato iniziale: "
+                    + initialStateSummary + " | stato LTS: " + ltsStateSummary + ")";
         }
-        emit(SynthesisEvent.check(SynthesisEvent.Type.BEHAVIORAL_CHECK, 2, "STEP 2: Testing Comportamentale (Casi di Prova)", messageName,
-                sourceRobot, targetRobot, true, "Verifica prefissi/continuazioni e contratti LTS completata (deadlock-free)"));
+        logger.info("[Step 2 - Comportamentale/LTS] ({} -> {}): {}", sourceRobot, targetRobot, behavioralSummary);
+        emit(SynthesisEvent.check(SynthesisEvent.Type.BEHAVIORAL_CHECK, 2, "STEP 2: Analisi Comportamentale (LTS / Contratti)", messageName,
+                sourceRobot, targetRobot, true, behavioralSummary));
 
         if (!semanticMatcher.isSemanticMatch(producer.getProducedDataType(), spec.getSemanticDescription(),
                 candidate.expectedConsumerType, spec.getReceiverSemanticDescription(), spec.getSemanticConcept(), spec.getReceiverSemanticConcept())) {
@@ -496,12 +595,12 @@ public class MultiRobotSynthesisEngine {
 
         String explanation = semanticMatcher.getLastExplanation();
         if (explanation == null || explanation.isBlank()) {
-            explanation = "Match semantico validato: concetti '" + spec.getSemanticConcept() + "' e '" + spec.getReceiverSemanticConcept() + "'";
+            explanation = "[" + semanticMatcher.getMode() + "] Concetti '" + spec.getSemanticConcept() + "' e '" + spec.getReceiverSemanticConcept() + "' validati";
         }
         String phaseTitle = "STEP 2: " + buildSemanticPhaseTitle(semanticMatcher);
-
+        logger.info("[Step 2 - Semantica] {} ({} -> {}): {}", messageName, sourceRobot, targetRobot, explanation);
         emit(SynthesisEvent.check(SynthesisEvent.Type.SEMANTIC_CHECK, 2, phaseTitle, messageName,
-                sourceRobot, targetRobot, true, explanation));
+                sourceRobot, targetRobot, true, "'" + messageName + "': " + explanation));
 
         context.getValidatedMatches().add(new InteractionMatch(sourceRobot, producer.getTaskId(), targetRobot,
                 consumer.getTaskId(), messageName, producer.getProducedDataType(), spec.getSemanticDescription()));

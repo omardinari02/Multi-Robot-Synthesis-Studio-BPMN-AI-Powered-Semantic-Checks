@@ -99,7 +99,7 @@ public class AISemanticMatcher {
         // When LLM_REASONER is explicitly chosen, bypass rigid concept IDs and reason on natural language
         if ("LLM_REASONER".equalsIgnoreCase(mode)) {
             boolean llmResult = llmClient.askAIForCompatibility(producedType, producedDesc, requiredType, requiredDesc);
-            this.lastExplanation = llmClient.getLastExplanation();
+            this.lastExplanation = "[LLM_REASONER -> " + llmClient.getLastProvider() + "] " + llmClient.getLastExplanation();
             return llmResult;
         }
 
@@ -107,13 +107,13 @@ public class AISemanticMatcher {
             String pConcept = normalize(producedConcept);
             String rConcept = normalize(requiredConcept);
             if (pConcept.isEmpty() || rConcept.isEmpty() || ontologyManager == null) {
-                this.lastExplanation = "Concetto ontologico mancante in modalità STRICT";
+                this.lastExplanation = "[ONTOLOGY_STRICT] Concetto ontologico mancante: fallback LLM disabilitato";
                 return false;
             }
             boolean compatibleConcept = ontologyManager.isSemanticConceptCompatible(pConcept, rConcept);
             this.lastExplanation = compatibleConcept
-                    ? "Ontologia OWL: '" + pConcept + "' ⊑ '" + rConcept + "' (Validato)"
-                    : "Incompatibilità ontologica tra '" + pConcept + "' e '" + rConcept + "'";
+                    ? "[ONTOLOGY_STRICT -> Ontologia] Sussunzione '" + pConcept + "' ⊑ '" + rConcept + "'" + formatTaxonomyAncestors(pConcept)
+                    : "[ONTOLOGY_STRICT -> Ontologia] Incompatibilità tra '" + pConcept + "' e '" + rConcept + "'";
             return compatibleConcept;
         }
 
@@ -126,14 +126,21 @@ public class AISemanticMatcher {
                     && ontologyManager.isSemanticConceptCompatible(pConcept, rConcept);
             if (!compatibleConcept) logger.debug("Semantic concept incompatibility: produced '{}' cannot satisfy required '{}'", pConcept, rConcept);
             this.lastExplanation = compatibleConcept
-                    ? "Match ontologico concetti: '" + pConcept + "' ➔ '" + rConcept + "'"
-                    : "Concetti ontologici non compatibili";
+                    ? "[HYBRID -> Ontologia (LLM non necessario)] '" + pConcept + "' ⊑ '" + rConcept + "'" + formatTaxonomyAncestors(pConcept)
+                    : "[HYBRID -> Ontologia (LLM non invocato)] Concetti non compatibili ('" + pConcept + "' vs '" + rConcept + "')";
             return compatibleConcept;
         }
 
         boolean fallbackResult = llmClient.askAIForCompatibility(producedType, producedDesc, requiredType, requiredDesc);
-        this.lastExplanation = llmClient.getLastExplanation();
+        this.lastExplanation = "[HYBRID -> Fallback LLM (" + llmClient.getLastProvider() + ", concetti assenti)] " + llmClient.getLastExplanation();
         return fallbackResult;
+    }
+
+    private String formatTaxonomyAncestors(String concept) {
+        if (ontologyManager == null || concept == null || concept.isEmpty()) return "";
+        java.util.List<String> parents = ontologyManager.getDirectSemanticSupertypes().get(concept);
+        if (parents == null || parents.isEmpty()) return "";
+        return " (tassonomia: " + concept + " ⊑ " + String.join(", ", parents) + ")";
     }
 
     private boolean isTypeCompatible(String producedType, String requiredType) {

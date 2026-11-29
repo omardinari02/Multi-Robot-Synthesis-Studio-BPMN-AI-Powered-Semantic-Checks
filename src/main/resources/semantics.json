@@ -3,13 +3,13 @@
     "robotId": "Drone",
     "taskId": "Task_Coordinate",
     "messageName": "weedPosition",
-    "dataType": "Coordinate",
+    "dataType": "CoordinateZona",
     "semanticDescription": "Posizione geografica della zona di interesse con le erbacce da rimuovere rilevata dal Drone",
     "semanticConcept": "work_area_location",
     "receiverTaskId": "Task_Movimento",
     "receiverDataType": "Coordinate",
     "receiverSemanticDescription": "Posizione della zona di lavoro da raggiungere per il taglio delle erbacce",
-    "receiverSemanticConcept": "work_area_location"
+    "receiverSemanticConcept": "physical_location"
   },
   {
     "robotId": "Tagliatore",
@@ -41,11 +41,11 @@
     "messageName": "fieldReady",
     "dataType": "Boolean",
     "semanticDescription": "Segnale booleano che indica che il terreno è stato liberato dalle erbacce ed è pronto per lo scavo",
-    "semanticConcept": "field_ready_for_digging",
+    "semanticConcept": null,
     "receiverTaskId": "Task_Posizionamento",
     "receiverDataType": "Boolean",
     "receiverSemanticDescription": "Segnale che conferma che il terreno è pronto per lo scavo",
-    "receiverSemanticConcept": "field_ready_for_digging"
+    "receiverSemanticConcept": null
   },
   {
     "robotId": "Scavatore",

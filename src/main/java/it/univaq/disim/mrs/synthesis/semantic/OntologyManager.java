@@ -136,18 +136,39 @@ public class OntologyManager {
 
     /**
      * Returns the set of structural fields belonging to a given data type according to the taxonomy.
-     * Fields are identified by the presence of a dot or colon (e.g. "latitude.Double", "tractorId.String")
-     * and have 'typeName' as an ancestor in dataTypes.
+     * A field belongs to 'typeName' if its declared owner is 'typeName' or an ancestor of 'typeName'.
+     * If 'typeName' is an abstract supertype with no direct/inherited fields, returns the fields common
+     * to all of its subtypes (intersection) so subtype-specific fields (e.g. tractorId.String) do not leak upward.
      */
     public Set<String> getFieldsForType(String typeName) {
         String target = normalize(typeName);
         if (target.isEmpty()) return Collections.emptySet();
         Set<String> fields = new HashSet<>();
-        for (String candidate : directSupertypes.keySet()) {
+        for (Map.Entry<String, List<String>> entry : directSupertypes.entrySet()) {
+            String candidate = entry.getKey();
             if (candidate.contains(".") || candidate.contains(":")) {
-                if (isSubsumedBy(candidate, target, directSupertypes)) {
-                    fields.add(candidate);
+                for (String owner : entry.getValue()) {
+                    if (isSubsumedBy(target, owner, directSupertypes)) {
+                        fields.add(candidate);
+                        break;
+                    }
                 }
+            }
+        }
+        if (fields.isEmpty()) {
+            List<String> directSubtypes = new java.util.ArrayList<>();
+            for (Map.Entry<String, List<String>> entry : directSupertypes.entrySet()) {
+                String key = entry.getKey();
+                if (!key.contains(".") && !key.contains(":") && entry.getValue().contains(target)) {
+                    directSubtypes.add(key);
+                }
+            }
+            if (!directSubtypes.isEmpty()) {
+                Set<String> common = new HashSet<>(getFieldsForType(directSubtypes.get(0)));
+                for (int i = 1; i < directSubtypes.size(); i++) {
+                    common.retainAll(getFieldsForType(directSubtypes.get(i)));
+                }
+                fields.addAll(common);
             }
         }
         return Collections.unmodifiableSet(fields);
